@@ -3,11 +3,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from _helpers import ROOT, model_available
 from low_latency_streaming_asr.audio import load_audio
 from low_latency_streaming_asr.session import StreamingSession, transcribe_offline
-from tests.conftest import model_available
 
-ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = Path("/tmp/asr-probe/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-80ms-int8/test_wavs/0.wav")
 
 pytestmark = pytest.mark.model
