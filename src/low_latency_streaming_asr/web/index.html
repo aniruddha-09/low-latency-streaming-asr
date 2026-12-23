@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Low-latency streaming ASR</title>
+  <style>
+    body { font-family: sans-serif; max-width: 760px; margin: 2rem auto; line-height: 1.45; }
+    button { margin-right: 0.5rem; padding: 0.4rem 0.8rem; }
+    #committed { font-size: 1.25rem; }
+    #partial { font-size: 1.25rem; color: #666; }
+    #status { color: #444; }
+  </style>
+</head>
+<body>
+  <h1>Low-latency streaming ASR</h1>
+  <p>Microphone audio is resampled in the browser to 16 kHz mono and sent as float32 PCM. Committed words stay fixed. The gray suffix is the open word.</p>
+  <p>
+    <button id="start">Start microphone</button>
+    <button id="stop" disabled>Stop</button>
+  </p>
+  <p id="status">idle</p>
+  <p><span id="committed"></span> <span id="partial"></span></p>
+  <script>
+    const statusEl = document.getElementById("status");
+    const committedEl = document.getElementById("committed");
+    const partialEl = document.getElementById("partial");
+    const startBtn = document.getElementById("start");
+    const stopBtn = document.getElementById("stop");
+    let socket = null;
+    let audioCtx = null;
+    let processor = null;
+    let source = null;
+    let stream = null;
+
+    function setStatus(text) { statusEl.textContent = text; }
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      socket = new WebSocket(proto + "://" + location.host + "/");
+      socket.binaryType = "arraybuffer";
+      socket.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.committed !== undefined) committedEl.textContent = msg.committed;
+        if (msg.partial !== undefined) partialEl.textContent = msg.partial;
+        if (msg.type === "ready") setStatus("connected, lookahead " + msg.lookahead_ms + " ms");
+      };
+      socket.onclose = () => setStatus("disconnected");
+    }
+
+    function downsample(buffer, fromRate, toRate) {
+      if (fromRate === toRate) return buffer;
+      const ratio = fromRate / toRate;
+      const outLength = Math.floor(buffer.length / ratio);
+      const out = new Float32Array(outLength);
+      for (let i = 0; i < outLength; i++) {
+        const start = Math.floor(i * ratio);
+        const end = Math.min(buffer.length, Math.floor((i + 1) * ratio));
+        let sum = 0;
+        for (let j = start; j < end; j++) sum += buffer[j];
+        out[i] = sum / Math.max(1, end - start);
+      }
+      return out;
+    }
+
+    startBtn.onclick = async () => {
+      committedEl.textContent = "";
+      partialEl.textContent = "";
+      connect();
+      await new Promise((resolve) => { socket.onopen = resolve; });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new AudioContext();
+      source = audioCtx.createMediaStreamSource(stream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      processor.onaudioprocess = (event) => {
+        if (!socket || socket.readyState !== 1) return;
+        const input = event.inputBuffer.getChannelData(0);
+        const pcm = downsample(input, audioCtx.sampleRate, 16000);
+        socket.send(pcm.buffer);
+      };
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      setStatus("listening");
+    };
+
+    stopBtn.onclick = () => {
+      if (processor) processor.disconnect();
+      if (source) source.disconnect();
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (audioCtx) audioCtx.close();
+      if (socket && socket.readyState === 1) socket.send(JSON.stringify({ type: "finish" }));
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    };
+  </script>
+</body>
+</html>
