@@ -61,6 +61,9 @@ async def _main(host: str, port: int, model: StreamingTransducer) -> None:
     index = (WEB_DIR / "index.html").read_bytes()
 
     def process_request(connection, request):
+        upgrade = request.headers.get("Upgrade", "")
+        if upgrade.lower() == "websocket":
+            return None
         if request.path in ("/", "/index.html"):
             headers = Headers([("Content-Type", "text/html; charset=utf-8")])
             return Response(200, "OK", headers, index)
