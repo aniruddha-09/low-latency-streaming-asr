@@ -32,4 +32,3 @@ results/checkpoints/
 # Full per-utterance benchmark dumps stay local; summaries are committed.
 results/librispeech_test_clean.json
 results/librispeech_test_other.json
-results/experiment_*.json

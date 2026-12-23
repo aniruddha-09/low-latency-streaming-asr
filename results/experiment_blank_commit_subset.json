@@ -1,0 +1,47 @@
+{
+  "subset": "test-clean",
+  "utterances": 80,
+  "seed": 0,
+  "lookahead_ms": 80,
+  "variants": {
+    "blank7_default": {
+      "wer": 0.027926322043969103,
+      "errors": 47,
+      "ref_words": 1683,
+      "transcripts_differing_from_offline": 0,
+      "finalization_audio_sec": {
+        "count": 1684,
+        "mean": 0.37305229364608067,
+        "p50": 0.33999999999999986,
+        "p90": 0.5140000000000029,
+        "p99": 0.7399999999999998
+      }
+    },
+    "blank6": {
+      "wer": 0.027926322043969103,
+      "errors": 47,
+      "ref_words": 1683,
+      "transcripts_differing_from_offline": 0,
+      "finalization_audio_sec": {
+        "count": 1684,
+        "mean": 0.37019006086698325,
+        "p50": 0.33999999999999986,
+        "p90": 0.5140000000000029,
+        "p99": 0.6600000000000001
+      }
+    },
+    "blank7_endpoint_240ms": {
+      "wer": 0.027926322043969103,
+      "errors": 47,
+      "ref_words": 1683,
+      "transcripts_differing_from_offline": 0,
+      "finalization_audio_sec": {
+        "count": 1684,
+        "mean": 0.36715858818289765,
+        "p50": 0.33999999999999986,
+        "p90": 0.5,
+        "p99": 0.7399999999999998
+      }
+    }
+  }
+}
