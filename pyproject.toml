@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "low-latency-streaming-asr"
+version = "0.1.0"
+description = "CPU streaming speech recognition aimed at sub-500 ms word finalization"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Aniruddha Yadav" }]
+dependencies = [
+  "numpy>=1.24",
+  "onnxruntime>=1.16",
+  "kaldi-native-fbank>=1.19",
+  "soundfile>=0.12",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+bench = ["matplotlib>=3.7"]
+server = ["websockets>=12"]
+dev = ["pytest>=7.4", "matplotlib>=3.7", "websockets>=12"]
+
+[project.scripts]
+low-latency-streaming-asr = "low_latency_streaming_asr.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+low_latency_streaming_asr = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "model: needs downloaded ONNX weights (skipped when models/ is empty)",
+]
+addopts = "-q"

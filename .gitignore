@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Downloaded models, datasets, and caches (fetched by scripts/)
+models/
+data/
+.cache/
+*.onnx
+*.tar.gz
+*.tar.bz2
+
+# Local benchmark scratch
+results/checkpoints/
+*.wav
+*.flac
+!tests/fixtures/.gitkeep
+
+# Editor
+.idea/
+.vscode/
