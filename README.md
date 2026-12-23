@@ -32,11 +32,25 @@ The subset is harder than the full split, so its WER is not comparable to the fu
 
 Partial-word rewrite rate on `test-clean` was **0.0** for all three configurations. Committed text only grows. The visible hypothesis can still extend an unfinished word (`yel` → `yellow`); that growth is not counted as a rewrite.
 
-`test-other` was not included in this revision. Those numbers will be added only after that run finishes.
-
 ![Latency versus WER on LibriSpeech test-clean](results/latency_vs_wer_test_clean.png)
 
 Shorter lookahead lowers median finalization latency and raises WER. The dashed line is 500 ms.
+
+### LibriSpeech test-other
+
+Full `test-other`: **2,939 utterances, 5.342 hours**, same machine and the same 2-thread setting.
+
+| Lookahead | Streaming WER | RTF | Finalization p50 / p90 / p99, audio clock | Finalization p50 / p90 / p99, paced wall clock | First partial p50 |
+|---|---:|---:|---:|---:|---:|
+| 80 ms | 6.90% (3,611 / 52,343) | 0.196 | 340 / 500 / 740 ms | 377 / 617 / 773 ms | 1,060 ms |
+| 480 ms | 6.39% (3,344 / 52,343) | 0.080 | 580 / 820 / 1,060 ms | 626 / 881 / 1,109 ms | 1,220 ms |
+| 1,040 ms | 5.79% (3,032 / 52,343) | 0.055 | 820 / 1,300 / 1,620 ms | 887 / 1,433 / 1,671 ms | 1,220 ms |
+
+On `test-other`, the 80 ms audio-clock p90 is **500 ms**, which is not under 500 ms. The paced wall-clock p90 is **617 ms**, above 500 ms. The 480 ms and 1,040 ms medians are above 500 ms, as on `test-clean`.
+
+On a fixed 200-utterance subset, streaming text matched the full-utterance decode on 200 / 200 utterances for every lookahead. Subset WER was 6.94%, 6.07%, and 5.66% for 80 ms, 480 ms, and 1,040 ms. Rewrite rate was 0.0.
+
+![Latency versus WER on LibriSpeech test-other](results/latency_vs_wer_test_other.png)
 
 ## How latency is measured
 
@@ -149,7 +163,9 @@ PYTHONPATH=src python3 -m low_latency_streaming_asr.bench \
   --chart results/latency_vs_wer_test_clean.png
 ```
 
-The committed summary is `results/librispeech_test_clean_summary.json`. The chart is `results/latency_vs_wer_test_clean.png`. The per-utterance JSON is written by the harness and is not committed.
+The same command with `--libri-dir data/LibriSpeech/test-other`, `--split-name test-other`, and the matching output paths reproduces `test-other`.
+
+Committed summaries are `results/librispeech_test_clean_summary.json` and `results/librispeech_test_other_summary.json`. The per-utterance JSON is written by the harness and is not committed.
 
 WER uses lowercase text with punctuation removed. LibriSpeech references are already uppercase and unpunctuated; the model emits lowercase words.
 
@@ -169,7 +185,7 @@ They check that feeding 20 ms chunks matches feeding the whole waveform, and tha
 
 ## Limitations
 
-- **The 500 ms target is only partly met.** On full `test-clean`, the 80 ms configuration has audio-clock finalization p50 = 340 ms, which is under 500 ms, and **p90 = 580 ms, which is above 500 ms**. The paced wall-clock p90 on 32 utterances is 540 ms, also above 500 ms. p99 is 740 ms on the audio clock. A voice agent that needs the slow tail, not just the median, under 500 ms is not served by these measurements.
+- **The 500 ms target is only partly met.** On full `test-clean`, the 80 ms configuration has audio-clock finalization p50 = 340 ms, which is under 500 ms, and **p90 = 580 ms, which is above 500 ms**. The paced wall-clock p90 on 32 utterances is 540 ms, also above 500 ms. p99 is 740 ms on the audio clock. On full `test-other`, the same configuration has audio-clock p90 = 500 ms and paced wall-clock p90 = 617 ms. A voice agent that needs the slow tail, not just the median, under 500 ms is not served by these measurements.
 - Longer lookahead improves WER and misses the latency target at the median: 580 ms at 480 ms lookahead, and 820 ms at 1,040 ms lookahead.
 - This 114M streaming model is less accurate than a 0.6B offline Parakeet run as a high-lag streaming system. On this machine the 80 ms configuration measured 2.83% WER on full `test-clean`. That is the cost of the shorter lookahead, not a claim against FROST-ASR's reported numbers, which were measured on different hardware with a different model.
 - The full-utterance baseline uses the same cache-aware chunked graph. It is not an unconstrained offline encoder with full right context.
@@ -178,7 +194,6 @@ They check that feeding 20 ms chunks matches feeding the whole waveform, and tha
 - First partial text arrives at a median of 900 ms from the start of the file on the 80 ms configuration. That figure includes leading silence and the time to finish the first word, so it is not the delay after speech onset.
 - The models are English, lowercase, and unpunctuated. There is no language model and no inverse text normalization.
 - LibriSpeech is read speech. Meeting audio, accents outside the training mix, and far-field microphones were not measured here.
-- `test-other` is not in this revision.
 - int8 ONNX is the only runtime measured. float32 exports were not benchmarked.
 - The CPU string exposed by this virtual machine is the generic `Intel(R) Xeon(R) Processor`. Core count is 4.
 
