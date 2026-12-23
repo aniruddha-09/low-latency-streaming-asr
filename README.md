@@ -183,6 +183,18 @@ python3 -m pytest -m model
 
 They check that feeding 20 ms chunks matches feeding the whole waveform, and that the streaming final transcript matches the full-utterance decode. GitHub Actions runs the fast tests only.
 
+## Commit-policy experiment
+
+After the full-split runs, three commit settings were measured on a fixed 80-utterance subset of `test-clean` (seed 0, 80 ms lookahead). This subset is not the headline result. Final transcripts matched the full-utterance decode on all 80 utterances for every setting, and subset WER stayed 2.79%.
+
+| Setting | Finalization p50 / p90 / p99, audio clock |
+|---|---:|
+| Default: commit the open word after 7 blank frames | 340 / 514 / 740 ms |
+| Commit after 6 blank frames | 340 / 514 / 660 ms |
+| Default blanks, endpoint silence 240 ms and 3 blank frames | 340 / 500 / 740 ms |
+
+Shortening the blank wait from 7 frames to 6 frames did not move p50 or p90 on this subset. The faster endpoint brought subset p90 to 500 ms, which is still not under 500 ms, and it was not remeasured on the full splits. The default remains 7 blank frames. The subset numbers are in `results/experiment_blank_commit_subset.json`.
+
 ## Limitations
 
 - **The 500 ms target is only partly met.** On full `test-clean`, the 80 ms configuration has audio-clock finalization p50 = 340 ms, which is under 500 ms, and **p90 = 580 ms, which is above 500 ms**. The paced wall-clock p90 on 32 utterances is 540 ms, also above 500 ms. p99 is 740 ms on the audio clock. On full `test-other`, the same configuration has audio-clock p90 = 500 ms and paced wall-clock p90 = 617 ms. A voice agent that needs the slow tail, not just the median, under 500 ms is not served by these measurements.
